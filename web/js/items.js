@@ -178,7 +178,9 @@ function showIcon(el, id, url) {
  */
 export function renderItem(el, item, { lazy = false } = {}) {
   el.dataset.has = item ? '1' : '';
-  el.classList.toggle('ench', !!(item && item.enchants && Object.keys(item.enchants).length));
+  // 반짝임: glint 가 true/false 로 정해져 있으면 그대로, 아니면 마법부여가 있을 때만
+  const hasEnch = !!(item && item.enchants && Object.keys(item.enchants).length);
+  el.classList.toggle('ench', !!item && (item.glint === true || (item.glint !== false && hasEnch)));
 
   if (!item) {
     el._iconId = null;
@@ -263,6 +265,7 @@ export function attachTooltip(el, getItem) {
     };
     add('t-name', displayName(item) + (item.amount > 1 ? ` ×${item.amount}` : ''));
     for (const [k, lv] of Object.entries(item.enchants || {})) add('t-ench', `${enchName(k)} ${roman(lv)}`);
+    if (item.glint === true && !Object.keys(item.enchants || {}).length) add('t-id', '반짝임 효과 (마법부여 없음)');
     if (item.contents) {
       const inside = item.contents.filter(Boolean);
       add('t-lore', inside.length ? `안에 ${inside.length}칸 들어 있음 (클릭해서 보기)` : '비어 있음 (클릭해서 열기)');

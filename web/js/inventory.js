@@ -379,6 +379,7 @@ export class InventoryView {
     for (const id of ['#ed-type', '#ed-amount', '#ed-name', '#ed-lore', '#ed-damage']) {
       $(id).addEventListener('input', () => { this.editorDirty = true; this.previewEditor(); });
     }
+    $('#ed-glint').addEventListener('change', () => { this.editorDirty = true; this.previewEditor(); });
     $('#ed-ench-btn').addEventListener('click', () => {
       const id = $('#ed-ench-add').value;
       const lv = Math.max(1, Math.min(255, +$('#ed-ench-level').value || 1));
@@ -386,6 +387,7 @@ export class InventoryView {
       this.edEnchants[id] = lv;
       this.editorDirty = true;
       this.renderEnchants();
+      this.previewEditor();
     });
     $('#ed-save').addEventListener('click', () => this.saveEditor());
     $('#ed-delete').addEventListener('click', async () => {
@@ -424,6 +426,7 @@ export class InventoryView {
     $('#ed-damage').value = item?.damage || 0;
     $('#ed-damage-max').textContent = item?.maxDamage ? `(0 = 새것, 최대 ${item.maxDamage})` : '';
     this.edEnchants = { ...(item?.enchants || {}) };
+    $('#ed-glint').checked = item?.glint === true;
     $('#ed-ench-add').innerHTML = '<option value="">마법부여 선택</option>' +
       this.sortedEnchants().map((e) => `<option value="${e.id}">${enchName(e.id)} (최대 ${roman(e.maxLevel)})</option>`).join('');
     $('#ed-delete').disabled = !item;
@@ -458,7 +461,7 @@ export class InventoryView {
       const del = document.createElement('button');
       del.className = 'btn small ghost';
       del.textContent = '삭제';
-      del.addEventListener('click', () => { delete this.edEnchants[id]; this.editorDirty = true; this.renderEnchants(); });
+      del.addEventListener('click', () => { delete this.edEnchants[id]; this.editorDirty = true; this.renderEnchants(); this.previewEditor(); });
       right.append(input, del);
       row.appendChild(right);
       box.appendChild(row);
@@ -469,7 +472,13 @@ export class InventoryView {
     const id = normalizeId($('#ed-type').value);
     const amount = +$('#ed-amount').value || 1;
     $('#ed-id').textContent = id ? `${itemName(id)} (${shortId(id)})` : '(종류를 입력하세요)';
-    renderItem($('#ed-icon'), id ? { id, amount, enchants: this.edEnchants } : null);
+    renderItem($('#ed-icon'), id ? { id, amount, enchants: this.edEnchants, glint: this.glintValue() } : null);
+  }
+
+  /** 반짝임 체크: 켜면 true, 끄면 기본값(null). 원래 '절대 안 빛나게(false)'였던 아이템은 그대로 둔다 */
+  glintValue() {
+    if ($('#ed-glint').checked) return true;
+    return this.editorOrig?.glint === false ? false : null;
   }
 
   /** 편집기 내용 → 서버로 보낼 아이템 JSON */
@@ -488,6 +497,7 @@ export class InventoryView {
       name: $('#ed-name').value,
       lore: $('#ed-lore').value.split('\n').map((s) => s.trimEnd()).filter((s) => s.length),
       enchants: this.edEnchants,
+      glint: this.glintValue(),
     };
     const orig = this.editorOrig;
     if (orig && orig.data) item.data = orig.data; // 원본 정보(포션 효과, 염료 등) 보존
