@@ -498,7 +498,7 @@ export class InventoryView {
       return null;
     }
     const disguise = normalizeId($('#ed-disguise').value) || null;
-    if (disguise && this.registry.items.length && !this.registry.items.includes(disguise)) {
+    if (disguise && disguise !== this.editorOrig?.disguise && this.registry.items.length && !this.registry.items.includes(disguise)) {
       this.ui.toast('알 수 없는 겉모습 아이템입니다: ' + disguise, true);
       return null;
     }
@@ -512,8 +512,9 @@ export class InventoryView {
       enchants: this.edEnchants,
       glint: this.glintValue(),
       rarity: $('#ed-rarity').value || null,
-      disguise,
     };
+    // 겉모습은 바꿨을 때만 보낸다 (다른 플러그인이 만든 특수 아이템의 모습을 건드리지 않게)
+    if (disguise !== (this.editorOrig?.disguise || null)) item.disguise = disguise;
     const orig = this.editorOrig;
     if (orig && orig.data) item.data = orig.data; // 원본 정보(포션 효과, 염료 등) 보존
     if (orig?.maxDamage && orig.id === id) item.damage = Math.max(0, parseInt($('#ed-damage').value, 10) || 0);
