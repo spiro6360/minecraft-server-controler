@@ -376,7 +376,7 @@ export class InventoryView {
   bindEditor() {
     $('#ed-close').addEventListener('click', () => this.closeEditor());
     $('#sh-close').addEventListener('click', () => this.closeShulker());
-    for (const id of ['#ed-type', '#ed-amount', '#ed-name', '#ed-lore', '#ed-damage']) {
+    for (const id of ['#ed-type', '#ed-disguise', '#ed-amount', '#ed-name', '#ed-lore', '#ed-damage']) {
       $(id).addEventListener('input', () => { this.editorDirty = true; this.previewEditor(); });
     }
     $('#ed-glint').addEventListener('change', () => { this.editorDirty = true; this.previewEditor(); });
@@ -420,6 +420,7 @@ export class InventoryView {
     $('#ed-title').textContent = item ? '아이템 편집' : '빈 칸에 아이템 넣기';
     $('#ed-where').textContent = slotLabel(type, slot);
     $('#ed-type').value = item ? shortId(item.id) : '';
+    $('#ed-disguise').value = item?.disguise ? shortId(item.disguise) : '';
     $('#ed-amount').value = item ? item.amount : 1;
     $('#ed-name').value = item?.name || '';
     $('#ed-lore').value = (item?.lore || []).join('\n');
@@ -477,7 +478,9 @@ export class InventoryView {
     $('#ed-id').textContent = id ? `${itemName(id)} (${shortId(id)})` : '(종류를 입력하세요)';
     const rarity = $('#ed-rarity').value || this.editorOrig?.rarityShown || 'COMMON';
     $('#ed-id').style.color = rarityColor(rarity);
-    renderItem($('#ed-icon'), id ? { id, amount, enchants: this.edEnchants, glint: this.glintValue() } : null);
+    const disguise = normalizeId($('#ed-disguise').value) || null;
+    renderItem($('#ed-icon'), id ? { id, disguise, amount, enchants: this.edEnchants, glint: this.glintValue() } : null);
+    if (id && disguise) $('#ed-id').textContent = `${itemName(disguise)}처럼 보임 · 실제: ${itemName(id)}`;
   }
 
   /** 반짝임 체크: 켜면 true, 끄면 기본값(null). 원래 '절대 안 빛나게(false)'였던 아이템은 그대로 둔다 */
@@ -494,6 +497,11 @@ export class InventoryView {
       this.ui.toast('알 수 없는 아이템입니다: ' + id, true);
       return null;
     }
+    const disguise = normalizeId($('#ed-disguise').value) || null;
+    if (disguise && this.registry.items.length && !this.registry.items.includes(disguise)) {
+      this.ui.toast('알 수 없는 겉모습 아이템입니다: ' + disguise, true);
+      return null;
+    }
     const amount = parseInt($('#ed-amount').value, 10);
     if (!(amount >= 1 && amount <= 99)) { this.ui.toast('개수는 1~99', true); return null; }
     const item = {
@@ -504,6 +512,7 @@ export class InventoryView {
       enchants: this.edEnchants,
       glint: this.glintValue(),
       rarity: $('#ed-rarity').value || null,
+      disguise,
     };
     const orig = this.editorOrig;
     if (orig && orig.data) item.data = orig.data; // 원본 정보(포션 효과, 염료 등) 보존
@@ -577,6 +586,15 @@ export class InventoryView {
 
   bindPalette() {
     $('#pal-search').addEventListener('input', () => this.renderPalette());
+    // 가짜 마법 황금 사과: 실제로는 황금 사과, 겉모습·이름·보라색 이름·반짝임은 진짜와 같게
+    $('#pal-fake-gapple').addEventListener('click', async () => {
+      if (!this.uuid) return;
+      const item = { id: 'minecraft:golden_apple', amount: this.paletteAmount(), disguise: 'minecraft:enchanted_golden_apple' };
+      try {
+        await this.client.request('inv.give', { uuid: this.uuid, type: 'inventory', item });
+        this.ui.toast(`가짜 마법 황금 사과 ×${item.amount} 지급`);
+      } catch (e) { this.ui.toast(e.message, true); }
+    });
     document.querySelectorAll('[data-pal]').forEach((b) => b.addEventListener('click', () => {
       this.paletteMode = b.dataset.pal;
       document.querySelectorAll('[data-pal]').forEach((x) => x.classList.toggle('on', x === b));

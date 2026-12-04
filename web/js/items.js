@@ -90,7 +90,7 @@ export function plain(text) {
 }
 
 export function displayName(item) {
-  return item.name ? plain(item.name) : itemName(item.id);
+  return item.name ? plain(item.name) : itemName(item.disguise || item.id);
 }
 
 function tryLoad(url) {
@@ -195,17 +195,19 @@ export function renderItem(el, item, { lazy = false } = {}) {
   }
 
   // 같은 아이템이면 그림은 그대로 두고 개수/내구도만 갱신
-  if (el._iconId !== item.id || !el.querySelector('.icon')) {
-    el._iconId = item.id;
+  // 겉모습을 바꾼 아이템은 바뀐 모습의 그림을 보여 준다
+  const iconId = item.disguise || item.id;
+  if (el._iconId !== iconId || !el.querySelector('.icon')) {
+    el._iconId = iconId;
     el.innerHTML = '';
     const holder = document.createElement('div');
     holder.className = 'icon loading';
     el.appendChild(holder);
-    const known = resolved.get(item.id);
+    const known = resolved.get(iconId);
     if (!lazy || known !== undefined || !observer || visible.has(el)) {
-      loadIconInto(el, item.id);
+      loadIconInto(el, iconId);
     } else {
-      pendingIcon.set(el, item.id);
+      pendingIcon.set(el, iconId);
       observer.observe(el);
     }
   }
@@ -278,6 +280,7 @@ export function attachTooltip(el, getItem) {
       add('t-lore', inside.length ? `안에 ${inside.length}칸 들어 있음 (클릭해서 보기)` : '비어 있음 (클릭해서 열기)');
     }
     for (const line of item.lore || []) add('t-lore', plain(line));
+    if (item.disguise) add('t-id', `겉모습만 바뀜 · 실제 아이템: ${itemName(item.id)}`);
     if (item.maxDamage) add('t-id', `내구도 ${item.maxDamage - (item.damage || 0)} / ${item.maxDamage}`);
     add('t-id', item.id);
     document.body.appendChild(tip);

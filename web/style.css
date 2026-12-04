@@ -278,3 +278,5 @@ main { padding: 20px; max-width: 1400px; margin: 0 auto; }
   .table th:nth-child(n+5), .table td:nth-child(n+5) { display: none; }
   .table td:last-child { display: table-cell; }
 }
+
+.mt-s { margin-top: 8px; }
