@@ -73,6 +73,12 @@ export function enchName(id) {
   return (ko && ko[`enchantment.minecraft.${shortId(id)}`]) || prettyName(id);
 }
 
+/** 희귀도별 이름 색 (게임과 같은 색) */
+const RARITY_COLOR = { COMMON: '', UNCOMMON: '#ffff55', RARE: '#55ffff', EPIC: '#ff55ff' };
+export function rarityColor(r) {
+  return RARITY_COLOR[r] || '';
+}
+
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 export function roman(n) {
   return ROMAN[n] || String(n);
@@ -264,6 +270,7 @@ export function attachTooltip(el, getItem) {
       tip.appendChild(d);
     };
     add('t-name', displayName(item) + (item.amount > 1 ? ` ×${item.amount}` : ''));
+    if (!item.name) tip.lastChild.style.color = rarityColor(item.rarityShown);
     for (const [k, lv] of Object.entries(item.enchants || {})) add('t-ench', `${enchName(k)} ${roman(lv)}`);
     if (item.glint === true && !Object.keys(item.enchants || {}).length) add('t-id', '반짝임 효과 (마법부여 없음)');
     if (item.contents) {

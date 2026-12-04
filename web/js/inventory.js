@@ -3,7 +3,7 @@
 // 칸 종류(type): "inventory", "ender", "shulker:<inventory|ender>:<칸번호>" (셜커 상자 안쪽)
 
 import {
-  renderItem, attachTooltip, hideTooltip, shortId, displayName, warmIcons, itemName, enchName, roman,
+  renderItem, attachTooltip, hideTooltip, shortId, displayName, warmIcons, itemName, enchName, roman, rarityColor,
 } from './items.js';
 
 const $ = (s) => document.querySelector(s);
@@ -380,6 +380,7 @@ export class InventoryView {
       $(id).addEventListener('input', () => { this.editorDirty = true; this.previewEditor(); });
     }
     $('#ed-glint').addEventListener('change', () => { this.editorDirty = true; this.previewEditor(); });
+    $('#ed-rarity').addEventListener('change', () => { this.editorDirty = true; this.previewEditor(); });
     $('#ed-ench-btn').addEventListener('click', () => {
       const id = $('#ed-ench-add').value;
       const lv = Math.max(1, Math.min(255, +$('#ed-ench-level').value || 1));
@@ -427,6 +428,8 @@ export class InventoryView {
     $('#ed-damage-max').textContent = item?.maxDamage ? `(0 = 새것, 최대 ${item.maxDamage})` : '';
     this.edEnchants = { ...(item?.enchants || {}) };
     $('#ed-glint').checked = item?.glint === true;
+    $('#ed-rarity').value = item?.rarity || '';
+    $('#ed-rarity-now').textContent = item?.rarityShown ? `(지금: ${RARITY_LABEL[item.rarityShown] || item.rarityShown})` : '';
     $('#ed-ench-add').innerHTML = '<option value="">마법부여 선택</option>' +
       this.sortedEnchants().map((e) => `<option value="${e.id}">${enchName(e.id)} (최대 ${roman(e.maxLevel)})</option>`).join('');
     $('#ed-delete').disabled = !item;
@@ -472,6 +475,8 @@ export class InventoryView {
     const id = normalizeId($('#ed-type').value);
     const amount = +$('#ed-amount').value || 1;
     $('#ed-id').textContent = id ? `${itemName(id)} (${shortId(id)})` : '(종류를 입력하세요)';
+    const rarity = $('#ed-rarity').value || this.editorOrig?.rarityShown || 'COMMON';
+    $('#ed-id').style.color = rarityColor(rarity);
     renderItem($('#ed-icon'), id ? { id, amount, enchants: this.edEnchants, glint: this.glintValue() } : null);
   }
 
@@ -498,6 +503,7 @@ export class InventoryView {
       lore: $('#ed-lore').value.split('\n').map((s) => s.trimEnd()).filter((s) => s.length),
       enchants: this.edEnchants,
       glint: this.glintValue(),
+      rarity: $('#ed-rarity').value || null,
     };
     const orig = this.editorOrig;
     if (orig && orig.data) item.data = orig.data; // 원본 정보(포션 효과, 염료 등) 보존
@@ -710,6 +716,8 @@ function normalizeId(v) {
   if (!s) return '';
   return s.includes(':') ? s : `minecraft:${s}`;
 }
+
+const RARITY_LABEL = { COMMON: '흔함', UNCOMMON: '드묾', RARE: '희귀', EPIC: '서사' };
 
 const GM_LABEL = { SURVIVAL: '서바이벌', CREATIVE: '크리에이티브', ADVENTURE: '모험', SPECTATOR: '관전' };
 
