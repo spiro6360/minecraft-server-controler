@@ -157,7 +157,14 @@
             </label>
             <label>설명 (한 줄에 하나)<textarea id="ed-lore" rows="3" spellcheck="false"></textarea></label>
             <label id="ed-damage-wrap">내구도 손상 <span id="ed-damage-max" class="muted"></span><input id="ed-damage" type="number" min="0"></label>
-            <label class="check"><input type="checkbox" id="ed-glint"> 반짝이게 (마법부여 없이 빛나는 효과만)</label>
+            <label>반짝임
+              <select id="ed-glint">
+                <option value="">기본 (마법부여가 있으면 반짝임)</option>
+                <option value="true">항상 반짝임 (마법부여 없어도)</option>
+                <option value="false">반짝임 없음 (마법부여가 있어도)</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" id="ed-hide-ench"> 마법부여 이름 숨기기 (효과는 그대로)</label>
             <div class="ench">
               <div class="label">마법부여</div>
               <div id="ed-enchants"></div>

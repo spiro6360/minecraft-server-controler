@@ -283,7 +283,11 @@ export function attachTooltip(el, getItem) {
     };
     add('t-name', displayName(item) + (item.amount > 1 ? ` ×${item.amount}` : ''));
     if (!item.name) tip.lastChild.style.color = rarityColor(item.rarityShown);
-    for (const [k, lv] of Object.entries(item.enchants || {})) add('t-ench', `${enchName(k)} ${roman(lv)}`);
+    for (const [k, lv] of Object.entries(item.enchants || {})) {
+      add('t-ench', `${enchName(k)} ${roman(lv)}`);
+      if (item.hideEnchants) tip.lastChild.classList.add('hidden-ench');
+    }
+    if (item.hideEnchants && Object.keys(item.enchants || {}).length) add('t-id', '마법부여 이름 숨김 (게임에서는 안 보임)');
     if (item.glint === true && !Object.keys(item.enchants || {}).length) add('t-id', '반짝임 효과 (마법부여 없음)');
     if (item.contents) {
       const inside = item.contents.filter(Boolean);

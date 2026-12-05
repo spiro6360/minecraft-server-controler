@@ -280,3 +280,4 @@ main { padding: 20px; max-width: 1400px; margin: 0 auto; }
 }
 
 .mt-s { margin-top: 8px; }
+.tooltip .hidden-ench { opacity: .45; text-decoration: line-through; }

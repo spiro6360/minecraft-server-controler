@@ -380,6 +380,7 @@ export class InventoryView {
       $(id).addEventListener('input', () => { this.editorDirty = true; this.previewEditor(); });
     }
     $('#ed-glint').addEventListener('change', () => { this.editorDirty = true; this.previewEditor(); });
+    $('#ed-hide-ench').addEventListener('change', () => { this.editorDirty = true; });
     $('#ed-rarity').addEventListener('change', () => { this.editorDirty = true; this.previewEditor(); });
     $('#ed-ench-btn').addEventListener('click', () => {
       const id = $('#ed-ench-add').value;
@@ -429,7 +430,8 @@ export class InventoryView {
     $('#ed-damage').value = item?.damage || 0;
     $('#ed-damage-max').textContent = item?.maxDamage ? `(0 = 새것, 최대 ${item.maxDamage})` : '';
     this.edEnchants = { ...(item?.enchants || {}) };
-    $('#ed-glint').checked = item?.glint === true;
+    $('#ed-glint').value = item?.glint === true ? 'true' : item?.glint === false ? 'false' : '';
+    $('#ed-hide-ench').checked = !!item?.hideEnchants;
     $('#ed-rarity').value = item?.rarity || '';
     $('#ed-rarity-now').textContent = item?.rarityShown ? `(지금: ${RARITY_LABEL[item.rarityShown] || item.rarityShown})` : '';
     $('#ed-ench-add').innerHTML = '<option value="">마법부여 선택</option>' +
@@ -488,11 +490,12 @@ export class InventoryView {
     if (id && disguise) $('#ed-id').textContent = `${headOwner ? headOwner + '의 머리' : itemName(disguise)}처럼 보임 · 실제: ${itemName(id)}`;
   }
 
-  /** 반짝임 체크: 켜면 true, 끄면 기본값(null). 원래 '절대 안 빛나게(false)'였던 아이템은 그대로 둔다 */
+  /** 반짝임: 항상 true / 없음 false / 기본 null */
   glintValue() {
-    if ($('#ed-glint').checked) return true;
-    return this.editorOrig?.glint === false ? false : null;
+    const v = $('#ed-glint').value;
+    return v === 'true' ? true : v === 'false' ? false : null;
   }
+
 
   /** 편집기 내용 → 서버로 보낼 아이템 JSON */
   editorItem() {
@@ -517,6 +520,7 @@ export class InventoryView {
       enchants: this.edEnchants,
       glint: this.glintValue(),
       rarity: $('#ed-rarity').value || null,
+      hideEnchants: $('#ed-hide-ench').checked,
     };
     const head = $('#ed-head').value.trim();
     if (head && !/^[A-Za-z0-9_]{1,16}$/.test(head)) { this.ui.toast('플레이어 닉네임은 영문·숫자·_ 16자까지입니다', true); return null; }
