@@ -90,7 +90,10 @@ export function plain(text) {
 }
 
 export function displayName(item) {
-  return item.name ? plain(item.name) : itemName(item.disguise || item.id);
+  if (item.name) return plain(item.name);
+  const shown = item.disguise || item.id;
+  if (shown === 'minecraft:player_head' && item.headOwner) return `${item.headOwner}의 머리`;
+  return itemName(shown);
 }
 
 function tryLoad(url) {
@@ -110,6 +113,12 @@ function findIcon(id) {
   if (waiting.has(id)) return waiting.get(id);
   const p = (async () => {
     const name = shortId(id);
+    if (id.startsWith('head:')) {
+      const owner = id.slice(5);
+      if (!/^[A-Za-z0-9_]{1,16}$/.test(owner)) return '';
+      const url = `https://mc-heads.net/head/${owner}/64`;
+      return (await tryLoad(url)) ? url : '';
+    }
     if (!/^[a-z0-9_]+$/.test(name)) return '';
     const urls = iconSources(name);
     const attempts = urls.map(tryLoad); // 동시에 시작
@@ -195,8 +204,9 @@ export function renderItem(el, item, { lazy = false } = {}) {
   }
 
   // 같은 아이템이면 그림은 그대로 두고 개수/내구도만 갱신
-  // 겉모습을 바꾼 아이템은 바뀐 모습의 그림을 보여 준다
-  const iconId = item.disguise || item.id;
+  // 겉모습을 바꾼 아이템은 바뀐 모습의 그림을 보여 준다. 주인이 있는 플레이어 머리는 그 사람 얼굴.
+  const shown = item.disguise || item.id;
+  const iconId = shown === 'minecraft:player_head' && item.headOwner ? `head:${item.headOwner}` : shown;
   if (el._iconId !== iconId || !el.querySelector('.icon')) {
     el._iconId = iconId;
     el.innerHTML = '';
@@ -281,6 +291,7 @@ export function attachTooltip(el, getItem) {
     }
     for (const line of item.lore || []) add('t-lore', plain(line));
     if (item.disguise) add('t-id', `겉모습만 바뀜 · 실제 아이템: ${itemName(item.id)}`);
+    if (item.headOwner && !item.disguise && item.id !== 'minecraft:player_head') add('t-id', `머리 주인: ${item.headOwner}`);
     if (item.maxDamage) add('t-id', `내구도 ${item.maxDamage - (item.damage || 0)} / ${item.maxDamage}`);
     add('t-id', item.id);
     document.body.appendChild(tip);

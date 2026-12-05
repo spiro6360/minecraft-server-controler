@@ -376,7 +376,7 @@ export class InventoryView {
   bindEditor() {
     $('#ed-close').addEventListener('click', () => this.closeEditor());
     $('#sh-close').addEventListener('click', () => this.closeShulker());
-    for (const id of ['#ed-type', '#ed-disguise', '#ed-amount', '#ed-name', '#ed-lore', '#ed-damage']) {
+    for (const id of ['#ed-type', '#ed-disguise', '#ed-head', '#ed-amount', '#ed-name', '#ed-lore', '#ed-damage']) {
       $(id).addEventListener('input', () => { this.editorDirty = true; this.previewEditor(); });
     }
     $('#ed-glint').addEventListener('change', () => { this.editorDirty = true; this.previewEditor(); });
@@ -421,6 +421,7 @@ export class InventoryView {
     $('#ed-where').textContent = slotLabel(type, slot);
     $('#ed-type').value = item ? shortId(item.id) : '';
     $('#ed-disguise').value = item?.disguise ? shortId(item.disguise) : '';
+    $('#ed-head').value = item?.headOwner || '';
     $('#ed-amount').value = item ? item.amount : 1;
     $('#ed-name').value = item?.name || '';
     $('#ed-lore').value = (item?.lore || []).join('\n');
@@ -479,8 +480,12 @@ export class InventoryView {
     const rarity = $('#ed-rarity').value || this.editorOrig?.rarityShown || 'COMMON';
     $('#ed-id').style.color = rarityColor(rarity);
     const disguise = normalizeId($('#ed-disguise').value) || null;
-    renderItem($('#ed-icon'), id ? { id, disguise, amount, enchants: this.edEnchants, glint: this.glintValue() } : null);
-    if (id && disguise) $('#ed-id').textContent = `${itemName(disguise)}처럼 보임 · 실제: ${itemName(id)}`;
+    // 머리 주인 칸은 플레이어 머리(진짜 또는 겉모습)일 때만 보인다
+    const isHead = (disguise || id) === 'minecraft:player_head';
+    $('#ed-head-wrap').classList.toggle('hidden', !isHead && !$('#ed-head').value);
+    const headOwner = isHead ? ($('#ed-head').value.trim() || null) : null;
+    renderItem($('#ed-icon'), id ? { id, disguise, headOwner, amount, enchants: this.edEnchants, glint: this.glintValue() } : null);
+    if (id && disguise) $('#ed-id').textContent = `${headOwner ? headOwner + '의 머리' : itemName(disguise)}처럼 보임 · 실제: ${itemName(id)}`;
   }
 
   /** 반짝임 체크: 켜면 true, 끄면 기본값(null). 원래 '절대 안 빛나게(false)'였던 아이템은 그대로 둔다 */
@@ -513,6 +518,9 @@ export class InventoryView {
       glint: this.glintValue(),
       rarity: $('#ed-rarity').value || null,
     };
+    const head = $('#ed-head').value.trim();
+    if (head && !/^[A-Za-z0-9_]{1,16}$/.test(head)) { this.ui.toast('플레이어 닉네임은 영문·숫자·_ 16자까지입니다', true); return null; }
+    if (head !== (orig?.headOwner || '')) item.headOwner = head || null;
     // 겉모습은 바꿨을 때만 보낸다 (다른 플러그인이 만든 특수 아이템의 모습을 건드리지 않게)
     if (disguise !== (this.editorOrig?.disguise || null)) item.disguise = disguise;
     const orig = this.editorOrig;
